@@ -11,10 +11,6 @@ import pandas as pd
 import requests
 import streamlit as st
 
-import subprocess
-import sys
-import time
-
 API_BASE = os.getenv("NEWSTORE_API_URL", "http://127.0.0.1:8000/api/v1")
 
 
@@ -70,29 +66,43 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# TỰ ĐỘNG KHỞI ĐỘNG BACKEND 
+# TỰ ĐỘNG KHỞI CHẠY BACKEND FASTAPI NGẦM
+import subprocess
+import sys
+import time
+from pathlib import Path
 
-@st.cache_resource(show_spinner="Đang khởi động hệ thống AI gợi ý sản phẩm...")
-def ensure_backend_running():
+BASE_DIR = Path(__file__).resolve().parent
+
+def _ensure_backend_running():
     try:
         if requests.get("http://127.0.0.1:8000/", timeout=1).status_code == 200:
-            return True
+            return True, ""
     except Exception:
         pass
-    subprocess.Popen(
+
+    proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "backend_api:app", "--host", "127.0.0.1", "--port", "8000"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        cwd=str(BASE_DIR),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
     )
-    for _ in range(40):
+    for _ in range(90):  # Đợi tối đa 45s cho PyTorch & CSV nạp xong
+        if proc.poll() is not None:
+            _, err = proc.communicate()
+            return False, err
         try:
             if requests.get("http://127.0.0.1:8000/", timeout=1).status_code == 200:
-                return True
+                return True, ""
         except Exception:
             time.sleep(0.5)
-    return False
+    return False, "Backend khởi động quá 45 giây chưa phản hồi."
 
-ensure_backend_running()
+with st.spinner("Đang khởi động hệ thống gợi ý AI..."):
+    _ok, _err = _ensure_backend_running()
+    if not _ok and _err:
+        st.error(f"Lỗi khởi động Backend: {_err}")
 
 
 # Các khung được bắt bằng st.container(key=...) -> class "st-key-<key>" ổn định hơn trên Streamlit mới.
@@ -900,14 +910,17 @@ def format_rich_vietnamese_text(raw_text: str) -> str:
 
 
     return "".join(html_parts)
+
 def api_get(path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    resp = requests.get(f"{API_BASE}{path}", params=params, timeout=6)
+    resp = requests.get(f"{API_BASE}{path}", params=params, timeout=15)
     resp.raise_for_status()
     return resp.json()
+
 def api_post(path: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    resp = requests.post(f"{API_BASE}{path}", json=payload or {}, timeout=6)
+    resp = requests.post(f"{API_BASE}{path}", json=payload or {}, timeout=15)
     resp.raise_for_status()
     return resp.json()
+
 @st.cache_data(ttl=60, show_spinner=False)
 def fetch_all_products(
     category: str, brand: str, search: str, min_price: Optional[int], max_price: Optional[int]

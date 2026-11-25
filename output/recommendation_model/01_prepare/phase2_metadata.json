@@ -1,0 +1,35 @@
+{
+  "n_users": 380068,
+  "n_items": 1600,
+  "max_seq_len": 50,
+  "text_svd_dim": 64,
+  "num_feat_dim": 5,
+  "cat_cols": [
+    "hasaki_brand",
+    "macro_group",
+    "category_lvl1",
+    "category_lvl2",
+    "price_tier"
+  ],
+  "cat_vocab_sizes": {
+    "hasaki_brand": 251,
+    "macro_group": 7,
+    "category_lvl1": 12,
+    "category_lvl2": 45,
+    "price_tier": 4
+  },
+  "macro_names": [
+    "Chăm Sóc Chuyên Biệt & Khác",
+    "Chăm Sóc Cá Nhân",
+    "Chăm Sóc Cơ Thể",
+    "Chăm Sóc Da Mặt",
+    "Chăm Sóc Tóc Và Da Đầu",
+    "Trang Điểm"
+  ],
+  "tfidf_vocab_size": 67124,
+  "svd_explained_var": 0.3013,
+  "raw_event_count": 17511486,
+  "dedup_event_count": 14465422,
+  "neumf_train_pairs": 6147671,
+  "global_feb2020_returning_users": 41701
+}

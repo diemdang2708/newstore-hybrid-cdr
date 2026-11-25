@@ -1,0 +1,15 @@
+﻿__pycache__/
+*.pyc
+.venv/
+venv/
+data/
+newstore_ops.db
+*.parquet
+*sequences.npz
+checkpoint_latest.pt
+
+output/event_history/
+output/domain_mapping/
+
+output/event_history/
+output/domain_mapping/

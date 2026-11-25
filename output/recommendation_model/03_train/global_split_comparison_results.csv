@@ -1,0 +1,4 @@
+﻿Model,Recall@10,NDCG@10,Recall@20,NDCG@20,Coverage@20 (%),ARP@20 (x100),C_KL_Macro@20,C_KL_Cell18@20,Eval_Time_s,Accuracy_Idx,Diversity_Idx,Fairness_Idx,Overall_Score (100)
+1. Baseline (Phase 1): Multi-Feature Cross-Domain Profile,0.25941,0.17542,0.32886,0.193,91.31,0.2668,1.0092,1.4936,0.32,72.68,91.31,70.05,76.68
+2A. Proposed (Phase 2A): Hybrid Neural CDR,0.36009,0.23828,0.44556,0.25974,80.5,0.5526,0.8097,1.2785,1.74,98.14,80.5,46.08,80.71
+2B. Proposed (Phase 2B): Hybrid Neural CDR + Calibration,0.3715,0.24032,0.45837,0.26219,81.5,0.5646,0.6535,0.9903,3.1,100.0,81.5,48.75,82.56

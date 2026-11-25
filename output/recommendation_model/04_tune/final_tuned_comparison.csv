@@ -1,0 +1,6 @@
+﻿Model,Recall@10,NDCG@10,Recall@20,NDCG@20,Coverage@20 (%),ARP@20 (x100),C_KL_Macro@20,C_KL_Cell18@20,Eval_Time_s,Accuracy_Idx,Diversity_Idx,Fairness_Idx,Overall_Score (100)
+1. Baseline (Phase 1): Multi-Feature Cross-Domain Profile,0.294,0.19657,0.36658,0.2149,99.94,0.2462,0.8504,1.2774,3.31,74.86,99.94,69.46,79.78
+"1B. Baseline + AutoCalib (lam=0.7905, beta=0.0465, gamma=0.1733)",0.30407,0.19339,0.37736,0.21189,100.0,0.2339,0.6161,0.8648,15.57,75.39,100.0,76.81,81.9
+2A. Proposed (Phase 2A): Hybrid Neural CDR,0.39567,0.25427,0.49742,0.27996,95.25,0.5107,0.6756,1.0772,15.22,99.49,95.25,46.97,85.3
+2B. Proposed (Phase 2B): Hybrid Neural CDR + Calibration,0.40044,0.25339,0.50129,0.27885,95.81,0.5131,0.5652,0.8593,27.27,99.68,95.81,49.68,86.21
+"2B-AutoTuned: Hybrid + AutoCalib (lam=0.4751, beta=0.1145, gamma=0.3901)",0.40278,0.2538,0.50251,0.27902,97.44,0.4268,0.6065,0.8916,21.54,99.83,97.44,53.83,87.73

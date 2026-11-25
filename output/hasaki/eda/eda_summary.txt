@@ -1,0 +1,330 @@
+
+================================================================================
+1. TỔNG QUAN & CẤU TRÚC DỮ LIỆU
+================================================================================
+Số dòng: 1600 | Số cột: 26
+                  dtype  không_thiếu  số_giá_trị_khác_nhau
+product_id        int64         1600                  1600
+product_name        str         1600                  1597
+brand               str         1600                   250
+subtitle            str         1507                  1137
+category_top        str         1600                    11
+category_leaf       str         1600                   104
+category_path       str         1600                   104
+price             int64         1600                   513
+original_price  float64         1583                   542
+discount_pct    float64         1581                    70
+rating          float64         1340                     9
+rating_count    float64         1340                    89
+sold_count        int64         1600                   332
+qa_count        float64         1596                   188
+skin_type           str         1097                     5
+volume              str         1578                   394
+origin              str         1592                    23
+barcode             str         1311                  1310
+description         str         1596                  1000
+ingredients         str         1547                   900
+usage               str         1595                   866
+specs_json          str         1596                  1547
+product_url         str         1600                  1600
+image_url           str         1600                  1599
+page              int64         1600                    40
+detail_done        bool         1600                     1
+
+Kiểm tra kiểu: các cột số đều đúng kiểu số, cột chữ là chuỗi (str/object) (không có cột ngày tháng).
+
+5 dòng đầu:
+   product_id                           product_name     brand             category_leaf   price  sold_count  rating  rating_count
+0      102959  Sữa Rửa Mặt CeraVe Sạch Sâu Cho Da...    CeraVe               Sữa Rửa Mặt  364000        1400     4.9         116.0
+1       96589  Combo 2 Nước Tẩy Trang Bí Đao Coco...    Cocoon             Tẩy Trang Mặt  309000        1200     5.0          57.0
+2      124096  Combo Cocoon Nước Cân Bằng Sen Hậu...    Cocoon        Bộ Chăm Sóc Da Mặt  257000        1300     4.9          13.0
+3       65994  Nước Hoa Hồng Klairs Không Mùi Cho...    Klairs  Toner / Nước Cân Bằng Da  219000        1500     4.8         148.0
+4        9740  Nước Tẩy Trang Bioderma Dành Cho D...  Bioderma             Tẩy Trang Mặt  360000         811     4.9         228.0
+
+5 dòng cuối:
+      product_id                           product_name           brand          category_leaf    price  sold_count  rating  rating_count
+1595       98573  Xịt Khoáng Cocoon Nghệ Hưng Yên Gi...          Cocoon             Xịt Khoáng   169000          14     5.0           2.0
+1596      133213  Kem Dưỡng Ẩm Cetaphil Làm Dịu Và N...        Cetaphil  Kem / Gel / Dầu Dưỡng   469000           5     NaN           NaN
+1597      241671  Combo 2 Kem Chống Nắng La Roche-Po...  La Roche-Posay      Chống Nắng Da Mặt  1180000           2     4.9          28.0
+1598       95029  Combo 3 Bông Tẩy Trang Ipek 150 Miếng     Ipek Klasik         Bông Tẩy Trang   108000          22     4.8          67.0
+1599      104155  Xịt Khử Mùi AXE Cho Nam Hương Nước...             AXE                Khử Mùi    86000          27     5.0           3.0
+
+================================================================================
+2. CHẤT LƯỢNG DỮ LIỆU
+================================================================================
+2.1 Giá trị thiếu:
+                thiếu     %
+skin_type         503  31.4
+barcode           289  18.1
+rating_count      260  16.2
+rating            260  16.2
+subtitle           93   5.8
+ingredients        53   3.3
+volume             22   1.4
+discount_pct       19   1.2
+original_price     17   1.1
+origin              8   0.5
+usage               5   0.3
+qa_count            4   0.2
+description         4   0.2
+specs_json          4   0.2
+  (rating/rating_count/qa_count thiếu = chưa có đánh giá/hỏi đáp; original_price/discount_pct thiếu = bán đúng giá niêm yết, không giảm giá)
+
+Tỷ lệ thiếu theo combo (mặt nạ tạm) để giải thích nguyên nhân:
+             barcode  ingredients  skin_type  rating  volume  origin
+combo           90.0          3.0       31.0    23.0     1.0     0.0
+sản_phẩm_lẻ      1.0          3.0       32.0    15.0     1.0     1.0
+(combo: 307 sản phẩm = 19.2%)
+
+2.2 Trùng lặp:
+  trùng toàn dòng      : 0
+  trùng product_id     : 0
+  trùng product_url    : 0
+  trùng product_name   : 3 (khác product_id -> sản phẩm khác nhau)
+  trùng barcode        : 1
+
+2.3 Tính nhất quán / giá trị bất thường:
+  price <= 0                : 0
+  price > original_price   : 0
+  discount_pct lệch >2 điểm : 0
+  rating ngoài [0,5]        : 0
+  sold_count <= 0           : 0
+
+2.3b Đánh giá/hỏi đáp dùng chung giữa các sản phẩm (biến thể cùng một dòng sản phẩm):
+  578/1340 dòng có đánh giá (43%) trùng bộ (rating, rating_count, qa_count) với dòng khác
+  số nhóm dùng chung: 167; nhóm lớn nhất: 23 sản phẩm
+  -> rating_count/qa_count là đặc trưng của DÒNG sản phẩm, không riêng từng biến thể; sold_count thì riêng từng biến thể.
+
+2.4 Ngoại lai theo IQR (chỉ ghi nhận, không xóa):
+           cột  số_ngoại_lai  ngưỡng_trên
+         price            98       588625
+original_price            93       937500
+  discount_pct             9           68
+    sold_count           170          208
+  rating_count           150           62
+      qa_count           168          200
+Top 5 giá cao nhất:
+                                                product_name   price
+             Nước Hoa Nữ Narciso Rodriguez For Her EDP 100ml 2799000
+                         Thực Phẩm Bảo Vệ Sức Khỏe Chlorella 2351000
+                           Thực Phẩm Bảo Vệ Sức Khoẻ Elasten 2199000
+            Serum Obagi Cấp Nước, Dưỡng Ẩm, Phục Hồi Da 30ml 2154000
+Combo Paula’s Choice Serum Sáng Da, Se Lỗ Chân Lông 20ml ... 1749000
+Top 5 lượt bán cao nhất:
+                                                product_name  sold_count
+[100% Cotton] Combo 2 Bông Tẩy Trang Hotosu Cao Cấp 150 M...        2400
+       [100% Cotton] Bông Tẩy Trang Hotosu Cao Cấp 150 Miếng        1900
+   Nước Tẩy Trang L'Oreal Tươi Mát Cho Da Dầu, Hỗn Hợp 400ml        1600
+        Nước Hoa Hồng Klairs Không Mùi Cho Da Nhạy Cảm 180ml        1500
+  Sữa Rửa Mặt CeraVe Sạch Sâu Cho Da Thường Đến Da Dầu 473ml        1400
+
+2.5 Vấn đề trong cột văn bản (chỉ phát hiện, chưa xử lý):
+          cột  ký_tự_Ð/ð_(U+00D0)  không_chuẩn_NFC  thừa_khoảng_trắng_đầu/cuối
+ product_name                   0                6                           0
+        brand                   0                0                           0
+     subtitle                   0                0                           0
+category_path                   0                0                           0
+       origin                  59                0                           0
+    skin_type                   0                0                           0
+       volume                   0                0                           0
+  description                   0              118                          34
+  ingredients                   0               24                          40
+        usage                   0               47                           1
+  description chứa đoạn quảng cáo VAT cố định: 1445/1596 (vị trí trung vị: 2063 ký tự)
+  description: 186 dòng chạm giới hạn cắt 6000 ký tự (văn bản có thể bị cụt)
+  ingredients: 178 dòng chạm giới hạn cắt 4000 ký tự (văn bản có thể bị cụt)
+  usage: 1 dòng chạm giới hạn cắt 2000 ký tự (văn bản có thể bị cụt)
+  tên sản phẩm chứa emoji: 0 | tên có dấu nháy ': 112
+
+================================================================================
+3. PHÂN TÍCH ĐƠN BIẾN
+================================================================================
+3.1 Thống kê mô tả cột số:
+                 count       mean        std      min       1%       5%        25%       50%       75%        95%         99%        max  skew  kurtosis
+price           1600.0  251498.75  233033.56  10000.0  19990.0  43000.0  123000.00  198000.0  309250.0  643300.00  1193370.00  2799000.0  3.85     24.70
+original_price  1583.0  374888.59  333908.25  14372.0  31000.0  57100.0  175000.00  295000.0  480000.0  997800.00  1630800.00  4262000.0  3.28     19.86
+discount_pct    1581.0      31.25      13.38      1.0      3.0     10.0      21.00      30.0      40.0      55.00       63.40       76.0  0.31     -0.20
+sold_count      1600.0      95.65     172.16      2.0      5.0      9.0      20.00      42.0      95.0     367.20      902.21     2400.0  5.47     43.80
+rating          1340.0       4.89       0.16      4.0      4.0      4.7       4.80       4.9       5.0       5.00        5.00        5.0 -3.12     13.36
+rating_count    1340.0      28.50      51.48      1.0      1.0      1.0       4.00      11.0      27.0     131.00      298.00      298.0  3.59     13.93
+qa_count        1596.0      92.96     188.84      0.0      0.0      2.0      11.75      31.0      87.0     367.75     1270.00     1270.0  4.40     22.20
+-> skew > 1 là lệch phải mạnh; xem biểu đồ thang log bên dưới.
+
+3.2 Biến phân loại - tần suất:
+
+brand: 250 giá trị khác nhau, thiếu 0
+brand
+Cocoon            77
+L'Oreal           68
+Maybelline        47
+Eucerin           35
+La Roche-Posay    34
+Dove              32
+3CE               31
+Vaseline          31
+Bioderma          28
+Hada Labo         28
+Olay              27
+Nivea             22
+
+category_top: 11 giá trị khác nhau, thiếu 0
+category_top
+Chăm Sóc Da Mặt           869
+Trang Điểm                214
+Chăm Sóc Cơ Thể           204
+Chăm Sóc Tóc Và Da Đầu    165
+Chăm Sóc Cá Nhân           96
+Thực Phẩm Chức Năng        17
+Nước Hoa                   14
+Sản Phẩm Cho Bé             9
+Mini / Sample               4
+Chăm Sóc Cho Nam            4
+Điện Gia Dụng               4
+
+category_leaf: 104 giá trị khác nhau, thiếu 0
+category_leaf
+Sữa Rửa Mặt                 130
+Kem / Gel / Dầu Dưỡng       125
+Mặt Nạ Giấy                 106
+Serum / Tinh Chất           102
+Chống Nắng Da Mặt            91
+Tẩy Trang Mặt                81
+Sữa Tắm                      70
+Dầu Gội                      69
+Dưỡng Thể                    49
+Toner / Nước Cân Bằng Da     38
+Khử Mùi                      37
+Bông Tẩy Trang               36
+
+skin_type: 5 giá trị khác nhau, thiếu 503
+skin_type
+Da thường/Mọi loại da    643
+NaN                      503
+Da dầu/Hỗn hợp dầu       153
+Da nhạy cảm              119
+Da mụn                    99
+Da khô/Hỗn hợp khô        83
+
+origin: 23 giá trị khác nhau, thiếu 8
+origin
+Hàn Quốc      336
+Mỹ            317
+Pháp          240
+Nhật Bản      231
+Việt Nam      179
+Trung Quốc     69
+Ðức            59
+Anh            38
+Singapore      24
+Canada         23
+Đài Loan       12
+Úc             11
+
+category_leaf: 48/104 nhóm có dưới 5 sản phẩm
+Độ sâu category_path (số cấp): {1: 6, 2: 379, 3: 1215}
+
+volume: các dạng định dạng (số được thay bằng #):
+volume
+#ml          712
+#g           332
+# miếng      155
+#x#ml         83
+# g           51
+# món         41
+#x#g          31
+combo #ml     22
+# cái         21
+#ml+#ml       13
+# cây         13
+# viên        12
+-> volume có 47 dạng khác nhau (chưa đồng nhất)
+
+================================================================================
+4. PHÂN TÍCH ĐA BIẾN & TƯƠNG QUAN
+================================================================================
+4.1 Tương quan Spearman (phù hợp dữ liệu lệch):
+                price  original_price  discount_pct  sold_count  rating  rating_count  qa_count
+price            1.00            0.95          0.03       -0.50    0.07          0.01      0.06
+original_price   0.95            1.00          0.28       -0.43    0.07          0.04      0.10
+discount_pct     0.03            0.28          1.00        0.17   -0.03          0.13      0.20
+sold_count      -0.50           -0.43          0.17        1.00   -0.11          0.31      0.39
+rating           0.07            0.07         -0.03       -0.11    1.00         -0.30     -0.30
+rating_count     0.01            0.04          0.13        0.31   -0.30          1.00      0.77
+qa_count         0.06            0.10          0.20        0.39   -0.30          0.77      1.00
+Cặp có |Spearman| >= 0.5: price~original_price: 0.95; rating_count~qa_count: 0.77
+
+4.2 Trung vị theo nhóm sản phẩm (category_top):
+                          n  giá_trung_vị  bán_trung_vị  rating_trung_bình  tỷ_lệ_chưa_có_đánh_giá
+category_top                                                                                      
+Chăm Sóc Da Mặt         869      252000.0          44.0               4.90                    0.10
+Trang Điểm              214      188000.0          35.5               4.88                    0.27
+Chăm Sóc Cơ Thể         204      151500.0          41.0               4.89                    0.15
+Chăm Sóc Tóc Và Da Đầu  165      169000.0          37.0               4.87                    0.32
+Chăm Sóc Cá Nhân         96       88500.0          62.0               4.93                    0.26
+Thực Phẩm Chức Năng      17      409000.0          15.0               4.92                    0.06
+Nước Hoa                 14      390500.0          11.5               4.93                    0.29
+Sản Phẩm Cho Bé           9      280000.0          55.0               5.00                    0.33
+Chăm Sóc Cho Nam          4      112000.0          27.5               5.00                    0.75
+Mini / Sample             4       49000.0         251.0               4.92                    0.00
+Điện Gia Dụng             4      559000.0           6.0               5.00                    0.25
+
+4.3 Loại da theo nhóm sản phẩm (% theo hàng; 'thiếu' = không có thông tin):
+skin_type               Da dầu/Hỗn hợp dầu  Da khô/Hỗn hợp khô  Da mụn  Da nhạy cảm  Da thường/Mọi loại da  thiếu
+category_top                                                                                                     
+Chăm Sóc Cho Nam                       0.0                 0.0     0.0          0.0                    0.0  100.0
+Chăm Sóc Cá Nhân                       0.0                 0.0     0.0          0.0                    0.0  100.0
+Chăm Sóc Cơ Thể                        0.0                 4.0     1.0          2.0                   83.0    8.0
+Chăm Sóc Da Mặt                       15.0                 8.0    11.0         12.0                   48.0    6.0
+Chăm Sóc Tóc Và Da Đầu                 0.0                 0.0     0.0          0.0                    1.0   99.0
+Mini / Sample                         25.0                 0.0     0.0          0.0                   25.0   50.0
+Nước Hoa                               0.0                 0.0     0.0          0.0                    0.0  100.0
+Sản Phẩm Cho Bé                        0.0                 0.0     0.0         89.0                   11.0    0.0
+Thực Phẩm Chức Năng                    0.0                 0.0     0.0          0.0                    0.0  100.0
+Trang Điểm                            11.0                 2.0     0.0          0.0                   23.0   63.0
+Điện Gia Dụng                          0.0                 0.0     0.0          0.0                    0.0  100.0
+
+4.4 Thiên lệch chọn mẫu (page = thứ hạng theo 'Bán chạy' trên website):
+Lượt bán trung vị theo nhóm trang: {'(0, 5]': 241, '(5, 10]': 88, '(10, 20]': 50, '(20, 30]': 28, '(30, 40]': 19}
+10 trang đầu chiếm 61% tổng lượt bán; Spearman(page, sold_count) = -0.69
+Top 10% sản phẩm chiếm 51% tổng lượt bán
+Top 20% sản phẩm chiếm 67% tổng lượt bán
+
+================================================================================
+5. EDA VĂN BẢN (dữ liệu thô, chưa làm sạch)
+================================================================================
+5.1 Độ dài văn bản (từ = tách theo khoảng trắng, tiếng Việt thực chất là âm tiết):
+              n_docs  ký_tự_trung_vị  từ_trung_vị  từ_p90  từ_max
+product_name    1600              53           11      14      25
+description     1596            2822          603    1232    1339
+ingredients     1547            1154          165     523     812
+usage           1595             236           53     130     455
+
+5.2 Tần suất từ (dữ liệu thô, chưa loại stopword):
+
+product_name - top 20: da(709), dưỡng(553), kem(324), dầu(293), mặt(289), combo(278), ẩm(251), sáng(250), cho(236), sữa(235), nước(211), tẩy(193), làm(190), giảm(164), mụn(161), 2(158), trang(155), 30ml(148), serum(147), mịn(143)
+  20 từ đầu chiếm 28% tổng số từ
+
+description - top 20: da(31300), hàng(18276), và(17452), có(14178), không(13643), cho(12593), xuất(12357), đơn(10102), giúp(9959), dưỡng(9665), làm(9628), sản(9258), hoá(9028), với(8702), ẩm(7989), dụng(7783), phẩm(7406), mặt(7264), được(7241), trong(7114)
+  20 từ đầu chiếm 20% tổng số từ
+
+ingredients - top 20: da(7574), sodium(6076), thành(5145), extract(5117), phần(5024), acid(5022), và(4476), giúp(3325), làm(3275), glycol(3111), oil(2842), ci(2817), ẩm(2555), dưỡng(2515), water(2447), chính(2183), glycerin(2101), tiết(2057), 1(2042), 2(1958)
+  20 từ đầu chiếm 20% tổng số từ
+
+usage - top 20: da(2754), và(2479), để(1973), dụng(1777), mặt(1776), sử(1654), khi(1595), lên(1517), sau(1463), với(1397), nước(1327), nhẹ(1260), sạch(1220), vào(1147), dùng(1136), thoa(1072), đều(966), làm(941), rửa(919), phẩm(909)
+  20 từ đầu chiếm 26% tổng số từ
+
+Bigram phổ biến nhất:
+  product_name: cho da(192), dưỡng ẩm(163), kem dưỡng(160), sáng da(140), rửa mặt(139), mặt nạ(138), tẩy trang(133), chống nắng(126), combo 2(117), nhạy cảm(94), nước tẩy(92), sữa rửa(84)
+  description: hoá đơn(7150), sản phẩm(6810), sử dụng(6144), đơn gtgt(5724), làn da(4890), sau khi(4794), tại hasaki(4675), 100 hàng(4267), phù hợp(3740), cho da(3357), loại da(3108), khách hàng(2927)
+
+5.3 Độ đa dạng từ vựng (TTR = số từ khác nhau / tổng số từ; phụ thuộc độ dài văn bản):
+         cột  tổng_từ  từ_khác_nhau  TTR_toàn_bộ  TTR_trung_vị_mỗi_dòng  từ_chỉ_xuất_hiện_1_lần_%
+product_name    18264          1579        0.086                  1.000                      31.3
+ description  1150294          6091        0.005                  0.444                      14.0
+ ingredients   363906          6216        0.017                  0.701                      20.0
+       usage   112257          2079        0.019                  0.810                      17.0
+
+5.4 Thành phần (ingredients): tách theo dấu phẩy/chấm phẩy (giữ nguyên hợp chất chứa số như 1,2-hexanediol)
+Số thành phần mỗi sản phẩm: trung vị 38, p90 124, max 216
+Số thành phần khác nhau: 9846
+Top 20 thành phần: glycerin(1740), phenoxyethanol(1015), disodium edta(911), citric acid(816), butylene glycol(782), fragrance(673), sodium benzoate(648), niacinamide(645), dimethicone(638), sodium chloride(637), panthenol(603), carbomer(561), cocamidopropyl betaine(561), propylene glycol(560), sodium hyaluronate(559), xanthan gum(542), tocopherol(540), ethylhexylglycerin(534), silica(500), sodium hydroxide(476)

@@ -66,43 +66,43 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# TỰ ĐỘNG KHỞI CHẠY BACKEND FASTAPI NGẦM
-import subprocess
-import sys
+# TỰ ĐỘNG KHỞI CHẠY BACKEND FASTAPI NGẦM TRONG CÙNG TIẾN TRÌNH
+import threading
 import time
-from pathlib import Path
+import uvicorn
 
-BASE_DIR = Path(__file__).resolve().parent
-
-def _ensure_backend_running():
+@st.cache_resource(show_spinner="Đang nạp mô hình AI và khởi động máy chủ dữ liệu...")
+def _start_embedded_backend():
+    # Nếu cổng 8000 đã chạy sẵn thì dùng luôn
     try:
         if requests.get("http://127.0.0.1:8000/", timeout=1).status_code == 200:
             return True, ""
     except Exception:
         pass
 
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "backend_api:app", "--host", "127.0.0.1", "--port", "8000"],
-        cwd=str(BASE_DIR),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    for _ in range(90):  # Đợi tối đa 45s cho PyTorch & CSV nạp xong
-        if proc.poll() is not None:
-            _, err = proc.communicate()
-            return False, err
+    try:
+        from backend_api import app as fastapi_app
+    except Exception as exc:
+        import traceback
+        return False, traceback.format_exc()
+
+    def _run_server():
+        uvicorn.run(fastapi_app, host="127.0.0.1", port=8000, log_level="warning")
+
+    thread = threading.Thread(target=_run_server, daemon=True)
+    thread.start()
+
+    for _ in range(60):
         try:
             if requests.get("http://127.0.0.1:8000/", timeout=1).status_code == 200:
                 return True, ""
         except Exception:
-            time.sleep(0.5)
-    return False, "Backend khởi động quá 45 giây chưa phản hồi."
+            time.sleep(0.25)
+    return False, "Máy chủ FastAPI chưa phản hồi trên cổng 8000."
 
-with st.spinner("Đang khởi động hệ thống gợi ý AI..."):
-    _ok, _err = _ensure_backend_running()
-    if not _ok and _err:
-        st.error(f"Lỗi khởi động Backend: {_err}")
+_ok, _err = _start_embedded_backend()
+if not _ok and _err:
+    st.error(f"Lỗi nạp Backend: {_err}")
 
 
 # Các khung được bắt bằng st.container(key=...) -> class "st-key-<key>" ổn định hơn trên Streamlit mới.

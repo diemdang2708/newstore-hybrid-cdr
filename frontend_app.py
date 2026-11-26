@@ -3,7 +3,9 @@ import math
 import os
 import random
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+VN_TZ = timezone(timedelta(hours=7))
 from typing import Any, Dict, List, Optional, Tuple
 
 import altair as alt
@@ -1862,7 +1864,7 @@ else:
         st.download_button(
             f"⬇ Tải nhật ký tương tác ({len(log_df)} dòng, CSV)",
             data=df_to_csv_bytes(log_df),
-            file_name=f"nhat_ky_tuong_tac_{datetime.now():%Y%m%d_%H%M}.csv",
+            file_name=f"nhat_ky_tuong_tac_{datetime.now(VN_TZ):%Y%m%d_%H%M}.csv",
             mime="text/csv",
             key="dl_logs",
         )

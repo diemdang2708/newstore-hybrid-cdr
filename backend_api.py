@@ -3,7 +3,9 @@ import math
 import re
 import sqlite3
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+VN_TZ = timezone(timedelta(hours=7))
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -826,7 +828,7 @@ class OperationalSessionStore:
             "event_type": event_type,
             "item_idx": idx,
             "product_id": prod["product_id"],
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": datetime.now(VN_TZ).strftime("%Y-%m-%d %H:%M:%S"),
         })
         if event_type == "add_to_cart":
             sess["cart"][idx] = sess["cart"].get(idx, 0) + 1
@@ -835,7 +837,7 @@ class OperationalSessionStore:
         elif event_type == "purchase":
             sess["cart"].pop(idx, None)
 
-        ts_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        ts_now = datetime.now(VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
         top_summary = [
             {
                 "product_name": r["product_name"],
@@ -894,7 +896,7 @@ class OperationalSessionStore:
         where_clauses = []
         params: List[Any] = []
         if days is not None and days > 0:
-            cutoff = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+            cutoff = (datetime.now(VN_TZ) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
             where_clauses.append("created_at >= ?")
             params.append(cutoff)
         if event_type and event_type != "all":
